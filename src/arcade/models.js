@@ -204,7 +204,7 @@ export function createModels(overlay, earth) {
     clearWakes() {
       plumes.clear();
     },
-    draw(rocks, t, scars, deployments, bursts, shots, destruction) {
+    draw(rocks, t, scars, deployments, bursts, shots, destruction, extraMissiles = []) {
       if (
         width !== overlay.clientWidth ||
         height !== overlay.clientHeight ||
@@ -251,7 +251,7 @@ export function createModels(overlay, earth) {
         m.scale.setScalar(radius);
       }
       plumes.draw(rocks, t);
-      impacts(deployments, bursts, shots, t);
+      impacts(deployments, bursts, shots, t, extraMissiles);
       renderer.render(scene, cam);
     },
   };

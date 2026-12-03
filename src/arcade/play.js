@@ -233,15 +233,20 @@ export async function play() {
       pieces *= factor;
     }
     const value = target.value / pieces;
+    const prime = isPrime(value);
     rocks.splice(rocks.indexOf(target), 1);
-    const children = scene
-      .children(target, pieces, isPrime(value), factors.length)
-      .map((pose) =>
-        rock(value, target.depth + levels, { ...pose, slot: target.slot }),
-      );
-    if (!isPrime(value)) target.slot.remaining += pieces - 1;
+    const cascaded =
+      factors.length >= 3
+        ? scene.cascade(target, factors, clock, pace.speed)
+        : null;
+    const children = (
+      cascaded ?? scene.children(target, pieces, prime, factors.length)
+    ).map((pose) =>
+      rock(value, target.depth + levels, { ...pose, slot: target.slot }),
+    );
+    if (!prime) target.slot.remaining += pieces - 1;
     rocks.push(...children);
-    scene.impact(target, children, clock, mount.weapon);
+    if (!cascaded) scene.impact(target, children, clock, mount.weapon);
     team.event({
       kind: "split",
       id: target.id,
@@ -249,6 +254,7 @@ export async function play() {
       value,
       pieces,
       levels,
+      factors,
       pose: { x: target.x, y: target.y, vx: target.vx, vy: target.vy },
       weapon: mount.weapon,
     });
@@ -393,17 +399,22 @@ export async function play() {
         }
         if (e.kind === "split") {
           Object.assign(target, e.pose);
-          const kids = scene
-            .children(target, e.pieces, isPrime(e.value), e.levels + 1)
-            .map((pose, i) =>
-              rock(e.value, target.depth + e.levels, {
-                ...pose,
-                id: e.first + i,
-              }),
-            );
+          const cascaded =
+            e.factors?.length >= 3
+              ? scene.cascade(target, e.factors, clock, s.speed)
+              : null;
+          const kids = (
+            cascaded ??
+            scene.children(target, e.pieces, isPrime(e.value), e.levels + 1)
+          ).map((pose, i) =>
+            rock(e.value, target.depth + e.levels, {
+              ...pose,
+              id: e.first + i,
+            }),
+          );
           rocks = rocks.filter((r) => r !== target).concat(kids);
           shots = shots.filter((sh) => sh.target !== target);
-          scene.impact(target, kids, clock, e.weapon);
+          if (!cascaded) scene.impact(target, kids, clock, e.weapon);
         }
         if (e.kind === "hit") {
           scene.hit(target, clock);

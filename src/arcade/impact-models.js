@@ -1,6 +1,6 @@
 import * as T from "three";
 import { H } from "./drawing.js";
-import { createMissile, positionMissile } from "./missile.js";
+import { createMissile, placeMissile, positionMissile } from "./missile.js";
 import { barrelLength, launcherScale, fireAt, stowAt } from "./deployment.js";
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
@@ -148,9 +148,11 @@ void main(){
 export function impactModels(scene) {
   const guns = new Map(),
     blasts = new Map(),
-    gunPool = [[], [], []];
+    subMissiles = new Map(),
+    gunPool = [[], [], []],
+    subMissilePool = [];
   const plane = new T.PlaneGeometry(2.8, 2.8);
-  return function draw(deployments, bursts, shots, t) {
+  return function draw(deployments, bursts, shots, t, extraMissiles = []) {
     for (const [event, gun] of guns)
       if (!deployments.includes(event)) {
         scene.remove(gun.base, gun.missile);
@@ -193,6 +195,23 @@ export function impactModels(scene) {
       const gun = guns.get(shot.mount);
       if (gun) positionMissile(gun.missile, shot);
     }
+    const activeSubs = new Set(extraMissiles.map((m) => m.key));
+    for (const [key, mesh] of subMissiles) {
+      if (!activeSubs.has(key)) {
+        scene.remove(mesh);
+        subMissilePool.push(mesh);
+        subMissiles.delete(key);
+      }
+    }
+    for (const pose of extraMissiles) {
+      let mesh = subMissiles.get(pose.key);
+      if (!mesh) {
+        mesh = subMissilePool.pop() ?? createMissile(pose.weapon);
+        subMissiles.set(pose.key, mesh);
+        scene.add(mesh);
+      }
+      placeMissile(mesh, pose);
+    }
     for (const [b, m] of blasts)
       if (!bursts.includes(b)) {
         scene.remove(m);
@@ -226,7 +245,9 @@ export function impactModels(scene) {
         m.position.set(b.x, H - b.y, 130);
         m.rotation.z = -(b.angle ?? 0);
         m.scale.setScalar(
-          Math.max(36, b.radius * 2.65) * (1 + b.weapon.chassis * 0.42),
+          Math.max(36, b.radius * 2.65) *
+            (1 + b.weapon.chassis * 0.42) *
+            (b.blastScale ?? 1),
         );
         scene.add(m);
         blasts.set(b, m);

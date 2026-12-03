@@ -13,6 +13,13 @@ import { TRAIL_LIMIT } from "./drawing.js";
 import { surfaceStrike } from "./surface-strike.js";
 import { createPainter } from "./painter.js";
 import { createPlanetFragments } from "./planet-fragments.js";
+import {
+  createCascade,
+  liveCascadeMissiles,
+  liveCascadeRocks,
+  stepCascadeAudio,
+  stepCascadeBursts,
+} from "./cascade.js";
 
 export async function create(canvas, audio) {
   const earth = { x: 450, y: 220, r: 65 };
@@ -21,6 +28,7 @@ export async function create(canvas, audio) {
   const paint = createPainter(canvas, earth);
   let scars = [],
     bursts = [],
+    cascades = [],
     deployments = [],
     destruction = null;
   return {
@@ -30,6 +38,7 @@ export async function create(canvas, audio) {
       deployments = [];
       scars = history;
       bursts = [];
+      cascades = [];
       destruction = null;
     },
     restoreOrbit({
@@ -86,6 +95,52 @@ export async function create(canvas, audio) {
         };
       });
     },
+    cascade(r, factors, t, speed = 1) {
+      const live = createCascade(r, factors, earth, t);
+      if (!live) return null;
+      cascades.push(live);
+      stepCascadeAudio(live, t, audio);
+      stepCascadeBursts(live, t, bursts);
+      const count = live.tree.totalLeaves;
+      const prime = live.tree.leafIsPrime;
+      const fallbackRadius = Math.max(
+        7,
+        ((r.radius ?? 24) / Math.cbrt(count)) * 0.94,
+      );
+      const spawns = live.leafSpawns;
+      return Array.from({ length: count }, (_, i) => {
+        const sp = spawns[i % spawns.length];
+        const childRadius = sp?.radius ?? fallbackRadius;
+        const anchor = sp
+          ? {
+              ...r,
+              x: sp.x,
+              y: sp.y,
+              vx: sp.vx ?? r.vx,
+              vy: sp.vy ?? r.vy,
+              value: sp.parentValue,
+              radius: sp.parentRadius,
+            }
+          : r;
+        const initial = transfer(
+          anchor,
+          sp ? sp.siblingIndex : i,
+          sp ? sp.siblingCount : count,
+          earth,
+          prime,
+          childRadius,
+          2,
+        );
+        const delay = (sp ? sp.time : 0.3) + (sp ? sp.siblingIndex * 0.014 : 0);
+        return {
+          ...initial,
+          age: -delay * speed,
+          radius: childRadius,
+          sample: 0,
+          trail: [trailSample(initial, earth)],
+        };
+      });
+    },
     deploy(target, t, count, speed = 1, delay = 0) {
       const [x, y] = orbitPoint(
         target.orbit,
@@ -132,6 +187,7 @@ export async function create(canvas, audio) {
     destroyPlanet(t) {
       destruction = { time: t, fragments: createPlanetFragments(earth) };
       bursts = [];
+      cascades = [];
       deployments = [];
       audio.effect("planet-loss", earth.x);
     },
@@ -158,6 +214,11 @@ export async function create(canvas, audio) {
       return collided;
     },
     draw(rocks, shots, t) {
+      for (const cascade of cascades) {
+        stepCascadeAudio(cascade, t, audio);
+        stepCascadeBursts(cascade, t, bursts);
+      }
+      cascades = cascades.filter((cascade) => !cascade.done(t));
       bursts = bursts.filter(
         (b) =>
           t - b.time < (b.strike?.duration ?? b.weapon?.blastDuration ?? 1.2),
@@ -166,15 +227,20 @@ export async function create(canvas, audio) {
       const visibleRocks = destruction
         ? destruction.fragments(t - destruction.time)
         : rocks.filter((r) => r.age >= 0);
+      const extra3dRocks = destruction ? [] : liveCascadeRocks(cascades, t);
+      const extra3dMissiles = destruction
+        ? []
+        : liveCascadeMissiles(cascades, t);
       const visibleShots = destruction ? [] : shots;
       renderer3d.draw(
-        visibleRocks,
+        extra3dRocks.length ? [...visibleRocks, ...extra3dRocks] : visibleRocks,
         t,
         scars,
         deployments,
         bursts,
         visibleShots,
         destruction,
+        extra3dMissiles,
       );
       paint(
         destruction ? [] : visibleRocks,
@@ -182,6 +248,7 @@ export async function create(canvas, audio) {
         bursts,
         deployments,
         destruction,
+        destruction ? [] : cascades,
       );
     },
   };

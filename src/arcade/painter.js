@@ -4,6 +4,7 @@ import { impactSite, nextOrbitSample, visibleRadius } from "./umbra.js";
 import { drawAsteroidNumber, drawComet } from "./comet.js";
 import { drawImpact } from "./impact-effects.js";
 import { planetExplosionDuration } from "./surface-strike.js";
+import { drawCascade } from "./cascade.js";
 
 export function createPainter(canvas, earth) {
   const { ctx: c, begin } = surface(canvas, earth);
@@ -81,7 +82,7 @@ export function createPainter(canvas, earth) {
     }
     c.restore();
   }
-  return (rocks, t, bursts, deployments, destruction) => {
+  return (rocks, t, bursts, deployments, destruction, cascades = []) => {
     begin();
     drawImpactForecasts(rocks);
     for (const mount of deployments) muzzleFlash(c, mount, t);
@@ -97,6 +98,7 @@ export function createPainter(canvas, earth) {
         c.restore();
       }
     }
+    for (const cascade of cascades) drawCascade(c, cascade, t, numeral);
     for (const b of bursts) {
       if (b.strike) {
         const scale = 0.65 * b.strike.strength ** 0.8;

@@ -51,7 +51,8 @@ export function drawEjecta(c, event, t) {
   if (progress >= 1) return;
   const power = event.weapon?.power ?? 1;
   const tier = event.weapon?.chassis ?? 0;
-  const scale = Math.max(0.65, Math.min(1.55, event.radius / 22));
+  const scale =
+    Math.max(0.65, Math.min(1.55, event.radius / 22)) * (event.blastScale ?? 1);
   c.save();
   c.translate(event.x, event.y);
   for (let i = 0; i < Math.round(18 * power + 8 * tier); i++) {

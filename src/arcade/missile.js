@@ -82,3 +82,19 @@ export function positionMissile(missile, shot) {
   uniforms.elapsed.value = shot.age;
   uniforms.power.value = weapon.power;
 }
+
+export function placeMissile(
+  missile,
+  { x, y, angle, travel, elapsed, scale = 1, weapon },
+) {
+  missile.visible = true;
+  missile.position.set(x, H - y, 120);
+  missile.rotation.z = -angle;
+  missile.scale.setScalar(scale);
+  const uniforms = missile.material.uniforms;
+  uniforms.tier.value = weapon.chassis;
+  uniforms.tint.value.set(weapon.color);
+  uniforms.travel.value = travel;
+  uniforms.elapsed.value = elapsed;
+  uniforms.power.value = weapon.power;
+}
