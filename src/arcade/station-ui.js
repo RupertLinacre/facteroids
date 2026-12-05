@@ -133,11 +133,44 @@ export function stationLayout() {
       <span class="targets sr-only"></span>
       <div class="wave-hud" aria-label="Wave progress">
         <div><strong>Wave <b id="wave">1</b></strong><span id="wave-progress"></span></div>
-        <small>Answers <b id="wave-answers">0</b> this wave · <b id="session-answers">0</b> this session</small><small id="team-score" hidden></small>
+        <small>Answers <b id="wave-answers">0</b> this wave</small>
+        <small><b id="session-answers">0</b> this session</small>
+        <small id="team-score" hidden></small>
       </div>
       <div class="wave-banner" role="status" hidden></div>
       <div class="impact-hint" role="status" aria-live="polite" hidden></div>
-      <button type="button" id="pause" aria-label="Pause and open settings" aria-controls="station-menu" aria-expanded="false" title="Pause and open settings">⚙</button>
+      <div class="stage-tools">
+        <div class="tools-hint" id="tools-hint" aria-hidden="true">
+          <span>Settings, instructions and multiplayer</span>
+          <svg class="tools-arrow" viewBox="0 0 38 18" width="38" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 13 C 12 4, 24 4, 34 9" />
+            <path d="M28 4.5 L 35 9.2 L 28.5 13.5" />
+          </svg>
+        </div>
+        <div class="tool-buttons">
+          <button type="button" class="stage-tool" id="pause" aria-label="Pause and open settings" aria-controls="station-menu" aria-expanded="false" title="Settings">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.2" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+          <button type="button" class="stage-tool" id="help" aria-label="How to play" aria-controls="help-menu" title="Instructions">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="7.2" r="1.15" fill="currentColor" stroke="none" />
+              <path d="M10.4 11.4 H12 V17.4" />
+              <path d="M10 17.4 H14.2" />
+            </svg>
+          </button>
+          <button type="button" class="stage-tool" id="team-link" aria-label="Multiplayer" aria-controls="team-menu" title="Multiplayer">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="8.5" r="3" />
+              <path d="M3.5 18.5c.3-2.9 2.6-4.7 5.5-4.7s5.2 1.8 5.5 4.7" />
+              <circle cx="16.2" cy="9.5" r="2.3" />
+              <path d="M15.6 14.3c2.3.3 4.3 1.8 4.7 4.2" />
+            </svg>
+          </button>
+        </div>
+      </div>
       <div class="overlay" hidden><section class="station-menu" id="station-menu"><h2></h2><p></p>
         <div class="menu-stats">Score <b id="score">0</b></div>
         <details id="wave-report" hidden><summary>Wave times</summary><ol id="wave-history"></ol></details>
@@ -161,8 +194,17 @@ export function stationLayout() {
       <div class="answer-line"><input id="factors" aria-label="Your factors" aria-describedby="answer-feedback" inputmode="none" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter factors, e.g. 2 × 5"><button class="send desktop-send clear-answer" type="button">Clear</button></div>
       <p role="status" id="answer-feedback"></p>
       <fieldset class="station-keys" aria-label="Answer keypad">${keypad}</fieldset>
-      <a href="#team" id="team-link">multiplayer</a>
     </form>
+    <dialog id="help-menu" aria-labelledby="help-title">
+      <h2 id="help-title">How to play</h2>
+      <ul class="help-list">
+        <li><strong>Split asteroids:</strong> Type factors that multiply to an asteroid's number — e.g. <code>2 × 6</code> or <code>3 × 4</code> for <b>12</b>. Use a space, <code>*</code>, or <code>x</code> to multiply. Missiles fire automatically on a match.</li>
+        <li><strong>Chain bigger weapons:</strong> Enter 3+ factors (<code>2 × 2 × 3</code>) or powers (<code>2^2 × 3</code>) for multi-stage sub-missile cascades.</li>
+        <li><strong>Reduce to primes:</strong> Prime asteroids burn up safely in the atmosphere. Clear each wave before asteroids hit the planet.</li>
+        <li><strong>Controls:</strong> Press <code>Esc</code> or click <b>Clear</b> to reset your input. Use the top-right buttons for settings or team multiplayer.</li>
+      </ul>
+      <div class="help-actions"><button type="button" id="help-close" class="team-primary">Got it</button></div>
+    </dialog>
     <dialog id="team-menu" aria-labelledby="team-title">
       <h2 id="team-title">Play together</h2>
       <p id="team-notice" role="status"></p>

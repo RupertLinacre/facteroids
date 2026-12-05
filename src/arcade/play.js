@@ -83,6 +83,7 @@ export async function play() {
     clock,
     spawnClock,
     paused,
+    helpPaused = false,
     lastTime;
   function feedback(message) {
     status.textContent = message;
@@ -152,6 +153,7 @@ export async function play() {
     clock = 0;
     lastTime = undefined;
     paused = false;
+    helpPaused = false;
     $(".overlay").hidden = true;
     $("#pause").disabled = false;
     $("#pause").setAttribute("aria-expanded", "false");
@@ -284,7 +286,7 @@ export async function play() {
     } catch {}
   }
   function answer(text, player, targetId) {
-    if (paused || !health) return;
+    if (paused || helpPaused || !health) return;
     audio.unlock();
     const { product, factors, error } = parseFactorisation(text);
     if (error) {
@@ -439,7 +441,7 @@ export async function play() {
       return {
         clock,
         aftermath,
-        paused: paused || document.hidden,
+        paused: paused || helpPaused || document.hidden,
         speed: pace.speed,
         portrait: scene.portrait,
         ages: rocks.filter((r) => !r.prime).map((r) => [r.id, r.age]),
@@ -454,7 +456,7 @@ export async function play() {
         hint: $(".impact-hint").hidden ? "" : $(".impact-hint").textContent,
         message: !health
           ? "Planet lost · waiting for host"
-          : paused || document.hidden
+          : paused || helpPaused || document.hidden
             ? "Host paused"
             : "",
       };
@@ -515,7 +517,7 @@ export async function play() {
         formatFactors(value.slice(0, end)).length,
       );
     }
-    if (paused || !health) return;
+    if (paused || helpPaused || !health) return;
     const { product, error } = parseFactorisation(input.value);
     if (
       !error &&
@@ -526,8 +528,54 @@ export async function play() {
       $("form").requestSubmit();
     }
   });
+  const helpDialog = $("#help-menu");
+  const toolsHint = $("#tools-hint");
+  function dismissToolsHint() {
+    toolsHint?.classList.add("is-dismissed");
+  }
+  root
+    .querySelectorAll(".stage-tool")
+    .forEach((button) => button.addEventListener("click", dismissToolsHint));
+  $("#help").onclick = () => {
+    if (!paused && !helpPaused && health && !team.guest) {
+      helpPaused = true;
+      lastTime = undefined;
+      audio.pause(true);
+      team.sync(performance.now(), true);
+      disableAnswer(true);
+    }
+    helpDialog.showModal();
+  };
+  $("#help-close").onclick = () => helpDialog.close();
+  helpDialog.addEventListener("click", (event) => {
+    const r = helpDialog.getBoundingClientRect();
+    if (
+      event.clientX < r.left ||
+      event.clientX > r.right ||
+      event.clientY < r.top ||
+      event.clientY > r.bottom
+    ) {
+      helpDialog.close();
+    }
+  });
+  helpDialog.addEventListener("close", () => {
+    if (!helpPaused) return;
+    helpPaused = false;
+    lastTime = undefined;
+    audio.pause(false);
+    team.sync(performance.now(), true);
+    if (health && !paused) {
+      disableAnswer(false);
+      input.focus({ preventScroll: true });
+    }
+  });
   root.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !$("#team-menu").open && !input.disabled) {
+    if (
+      event.key === "Escape" &&
+      !$("#team-menu").open &&
+      !helpDialog.open &&
+      !input.disabled
+    ) {
       event.preventDefault();
       clearAnswer();
     }
@@ -574,7 +622,7 @@ export async function play() {
       requestAnimationFrame(frame);
       return;
     }
-    if (!paused && health && !document.hidden) {
+    if (!paused && !helpPaused && health && !document.hidden) {
       const step = dt;
       clock += step;
       if (feedbackUntil && clock >= feedbackUntil) {
