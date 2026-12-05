@@ -247,6 +247,7 @@ export async function play() {
     if (!prime) target.slot.remaining += pieces - 1;
     rocks.push(...children);
     if (!cascaded) scene.impact(target, children, clock, mount.weapon);
+    if (factors.length >= 3) audio.announce(factors.length);
     team.event({
       kind: "split",
       id: target.id,
@@ -415,6 +416,7 @@ export async function play() {
           rocks = rocks.filter((r) => r !== target).concat(kids);
           shots = shots.filter((sh) => sh.target !== target);
           if (!cascaded) scene.impact(target, kids, clock, e.weapon);
+          if (e.factors?.length >= 3) audio.announce(e.factors.length);
         }
         if (e.kind === "hit") {
           scene.hit(target, clock);

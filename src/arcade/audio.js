@@ -1,13 +1,84 @@
+import { ANNOUNCER_CLIPS, announcerFor } from "./announcer.js";
+
 // Small procedural sound bank. All sources use the same mute bus and limiter.
 export function instrument() {
   let ctx,
     master,
     limiter,
     noise,
+    currentAnnouncement,
     muted = false,
     paused = false;
   const active = new Set(),
-    last = new Map();
+    last = new Map(),
+    announcerBuffers = new Map(),
+    announcerLoads = new Map();
+
+  function loadAnnouncerClip(clip) {
+    if (!ctx) return Promise.resolve(null);
+    if (announcerBuffers.has(clip.key)) {
+      return Promise.resolve(announcerBuffers.get(clip.key));
+    }
+    if (announcerLoads.has(clip.key)) return announcerLoads.get(clip.key);
+    const base = import.meta.env?.BASE_URL ?? "/";
+    const task = fetch(`${base}sounds/${clip.filename}`)
+      .then((res) => {
+        const ct = res.headers.get("content-type") || "";
+        if (!res.ok || ct.includes("text/html")) return null;
+        return res.arrayBuffer();
+      })
+      .then((bytes) => (bytes && bytes.byteLength > 0 ? ctx.decodeAudioData(bytes) : null))
+      .then((decoded) => {
+        if (decoded) announcerBuffers.set(clip.key, decoded);
+        return decoded;
+      })
+      .catch(() => null);
+    announcerLoads.set(clip.key, task);
+    return task;
+  }
+
+  function playAnnouncementBuffer(clip, buffer) {
+    if (!buffer || !ctx || muted || paused || document.hidden) return;
+    const t = ctx.currentTime;
+    if (t - (last.get("announce:" + clip.key) ?? -10) < 0.85) return;
+    last.set("announce:" + clip.key, t);
+    if (currentAnnouncement) {
+      try {
+        currentAnnouncement.stop();
+      } catch {}
+      currentAnnouncement = null;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const env = ctx.createGain();
+    env.gain.value = 0.95;
+    src.connect(env).connect(master);
+    active.add(src);
+    currentAnnouncement = src;
+    src.onended = () => {
+      active.delete(src);
+      if (currentAnnouncement === src) currentAnnouncement = null;
+      src.disconnect();
+      env.disconnect();
+    };
+    src.start(t);
+  }
+
+  function announce(factorCount) {
+    const clip = announcerFor(factorCount);
+    if (!clip || !ctx || muted || paused || document.hidden) return;
+    const buffer = announcerBuffers.get(clip.key);
+    if (buffer) {
+      playAnnouncementBuffer(clip, buffer);
+      return;
+    }
+    const requestedAt = ctx.currentTime;
+    loadAnnouncerClip(clip).then((decoded) => {
+      if (decoded && ctx && ctx.currentTime - requestedAt < 0.45) {
+        playAnnouncementBuffer(clip, decoded);
+      }
+    });
+  }
   function volume() {
     if (master)
       master.gain.setTargetAtTime(
@@ -32,6 +103,7 @@ export function instrument() {
         samples[i] = Math.random() * 2 - 1;
       volume();
       document.addEventListener("visibilitychange", volume);
+      for (const clip of ANNOUNCER_CLIPS) loadAnnouncerClip(clip);
     }
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
   }
@@ -161,6 +233,7 @@ export function instrument() {
   return {
     unlock,
     effect,
+    announce,
     note(hz, duration = 0.17, type = "sine", gain = 0.045) {
       voice(type, hz, hz, duration, gain);
     },
@@ -174,7 +247,12 @@ export function instrument() {
       volume();
     },
     reset() {
-      for (const src of active) src.stop();
+      for (const src of active) {
+        try {
+          src.stop();
+        } catch {}
+      }
+      currentAnnouncement = null;
       last.clear();
       paused = false;
       volume();
