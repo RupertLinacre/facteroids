@@ -72,6 +72,34 @@ export function bindPaceMenu(root) {
   }
   return settings;
 }
+export function bindAnnouncerMenu(root, onChange) {
+  const select = root.querySelector("#announcer");
+  const url = new URL(location.href);
+  let saved;
+  try {
+    saved = localStorage.getItem("factoroids:announcer");
+  } catch {}
+  const linked = url.searchParams.get("announcer");
+  const value =
+    linked === "on" || linked === "off"
+      ? linked
+      : saved === "on" || saved === "off"
+        ? saved
+        : "off";
+  select.value = value;
+  select.addEventListener("change", () => {
+    const enabled = select.value === "on";
+    onChange(enabled);
+    const current = new URL(location.href);
+    if (enabled) current.searchParams.set("announcer", "on");
+    else current.searchParams.delete("announcer");
+    history.replaceState(history.state, "", current);
+    try {
+      localStorage.setItem("factoroids:announcer", select.value);
+    } catch {}
+  });
+  return value === "on";
+}
 const keys = [
   "1",
   "2",
@@ -123,6 +151,7 @@ export function stationLayout() {
         <div class="year-setting pace-settings">
           <label for="speed">Asteroid speed</label><select id="speed"><option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select>
           <label for="spawn-rate">Spawn rate</label><select id="spawn-rate"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select>
+          <label for="announcer">Announcer</label><select id="announcer"><option value="off">Off</option><option value="on">On</option></select>
         </div>
         <button type="button" class="action" id="resume">Resume</button>
         <div class="menu-tools"><button id="restart">Restart</button><button id="sound" aria-pressed="false">Mute</button></div>

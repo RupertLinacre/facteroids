@@ -5,6 +5,7 @@ import {
   selectedYear,
   bindYearMenu,
   bindPaceMenu,
+  bindAnnouncerMenu,
 } from "./station-ui.js";
 import "./station.css";
 import { formatFactors, parseFactorisation } from "../factors.js";
@@ -57,6 +58,9 @@ export async function play() {
 
   let year = selectedYear();
   const pace = bindPaceMenu(root);
+  audio.setAnnouncer(
+    bindAnnouncerMenu(root, (enabled) => audio.setAnnouncer(enabled)),
+  );
   bindKeypad($("form"), input);
   bindYearMenu(root, year, (next) => {
     year = next;

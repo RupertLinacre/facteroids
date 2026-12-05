@@ -7,6 +7,7 @@ export function instrument() {
     limiter,
     noise,
     currentAnnouncement,
+    announcerEnabled = false,
     muted = false,
     paused = false;
   const active = new Set(),
@@ -38,7 +39,7 @@ export function instrument() {
   }
 
   function playAnnouncementBuffer(clip, buffer) {
-    if (!buffer || !ctx || muted || paused || document.hidden) return;
+    if (!announcerEnabled || !buffer || !ctx || muted || paused || document.hidden) return;
     const t = ctx.currentTime;
     if (t - (last.get("announce:" + clip.key) ?? -10) < 0.85) return;
     last.set("announce:" + clip.key, t);
@@ -51,7 +52,8 @@ export function instrument() {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     const env = ctx.createGain();
-    env.gain.value = 0.95;
+    // Clips are normalized to -18 LUFS; 0.50 balances them right alongside the synth SFX.
+    env.gain.value = 0.5;
     src.connect(env).connect(master);
     active.add(src);
     currentAnnouncement = src;
@@ -65,6 +67,7 @@ export function instrument() {
   }
 
   function announce(factorCount) {
+    if (!announcerEnabled) return;
     const clip = announcerFor(factorCount);
     if (!clip || !ctx || muted || paused || document.hidden) return;
     const buffer = announcerBuffers.get(clip.key);
@@ -78,6 +81,18 @@ export function instrument() {
         playAnnouncementBuffer(clip, decoded);
       }
     });
+  }
+
+  function setAnnouncer(enabled) {
+    announcerEnabled = Boolean(enabled);
+    if (!announcerEnabled && currentAnnouncement) {
+      try {
+        currentAnnouncement.stop();
+      } catch {}
+      currentAnnouncement = null;
+    } else if (announcerEnabled && ctx) {
+      for (const clip of ANNOUNCER_CLIPS) loadAnnouncerClip(clip);
+    }
   }
   function volume() {
     if (master)
@@ -103,7 +118,9 @@ export function instrument() {
         samples[i] = Math.random() * 2 - 1;
       volume();
       document.addEventListener("visibilitychange", volume);
-      for (const clip of ANNOUNCER_CLIPS) loadAnnouncerClip(clip);
+      if (announcerEnabled) {
+        for (const clip of ANNOUNCER_CLIPS) loadAnnouncerClip(clip);
+      }
     }
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
   }
@@ -234,6 +251,7 @@ export function instrument() {
     unlock,
     effect,
     announce,
+    setAnnouncer,
     note(hz, duration = 0.17, type = "sine", gain = 0.045) {
       voice(type, hz, hz, duration, gain);
     },
