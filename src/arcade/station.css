@@ -112,7 +112,7 @@ body:has(.station) {
   white-space: nowrap;
   text-shadow: 0 1px 6px #040914;
   background: #091323e8;
-  border: 1px solid #aaccff55;
+  border: 1px solid #ffbe4258;
   border-radius: 999px;
   padding: 6px 11px 6px 14px;
   box-shadow: 0 4px 16px #04091470;
@@ -125,7 +125,8 @@ body:has(.station) {
 }
 .tools-arrow {
   flex: none;
-  color: var(--accent);
+  color: #ffbe42;
+  filter: drop-shadow(0 0 5px #ff9d2e66);
   overflow: visible;
   animation: tools-arrow-nudge 1.6s ease-in-out 3;
 }

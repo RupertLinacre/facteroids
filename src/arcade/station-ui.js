@@ -142,9 +142,9 @@ export function stationLayout() {
       <div class="stage-tools">
         <div class="tools-hint" id="tools-hint" aria-hidden="true">
           <span>Settings, instructions and multiplayer</span>
-          <svg class="tools-arrow" viewBox="0 0 38 18" width="38" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M2 13 C 12 4, 24 4, 34 9" />
-            <path d="M28 4.5 L 35 9.2 L 28.5 13.5" />
+          <svg class="tools-arrow" viewBox="0 0 40 20" width="40" height="20" aria-hidden="true">
+            <path d="M3 13.5 C 10 5.5, 21 7.5, 31 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M37.2 11.5 L29.1 4.9 Q30.8 9.6 27.0 13.4 Z" fill="currentColor" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round" />
           </svg>
         </div>
         <div class="tool-buttons">

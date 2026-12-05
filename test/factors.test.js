@@ -12,3 +12,13 @@ test("asterisks work with factors, spaces and powers", () => {
   assert.equal(parseFactorisation(formatFactors("2^2*3")).product, 12);
   assert.ok(parseFactorisation("2**3").error);
 });
+
+test("leading space does not insert a multiplication symbol before a number", () => {
+  assert.equal(formatFactors(" "), "");
+  assert.equal(formatFactors("   "), "");
+  assert.equal(formatFactors(" 2"), "2");
+  assert.equal(formatFactors("2 "), "2 × ");
+  assert.equal(formatFactors("2^2 "), "2² × ");
+  assert.equal(formatFactors("2^ "), "2^ ");
+  assert.equal(formatFactors("2 ×  "), "2 × ");
+});

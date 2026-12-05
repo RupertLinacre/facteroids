@@ -35,8 +35,9 @@ export function parseFactorisation(input) {
 // Format completed powers and separators while retaining an editable text field.
 export function formatFactors(value) {
   return value
+    .replace(/^\s+/, "")
     .replace(/\^(\d+)(?=\s|[x×*])/gi, (_, power) =>
       [...power].map((digit) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(digit)]).join("")
     )
-    .replace(/\s*[x×*]\s*|\s+/gi, " × ");
+    .replace(/\s*[x×*]\s*|(?<=[\d⁰¹²³⁴⁵⁶⁷⁸⁹])\s+/gi, " × ");
 }
