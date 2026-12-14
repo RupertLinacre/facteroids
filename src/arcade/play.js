@@ -11,7 +11,7 @@ import "./station.css";
 import { formatFactors, parseFactorisation } from "../factors.js";
 import { fireAt, interceptAt } from "./deployment.js";
 import { factorHints, isPrime, spawnInterval } from "./questions.js";
-import { Waves } from "./waves.js";
+import { QuestionHistory, Waves } from "./waves.js";
 import { instrument } from "./audio.js";
 import { create } from "./orbital.js";
 import { planetExplosionDuration } from "./surface-strike.js";
@@ -56,6 +56,7 @@ export async function play() {
     return;
   }
 
+  const questionHistory = new QuestionHistory(window);
   let year = selectedYear();
   const pace = bindPaceMenu(root);
   audio.setAnnouncer(
@@ -129,7 +130,7 @@ export async function play() {
     const { value, grade } = slot.question;
     const radius = 19 + Math.round(grade * 0.14) + (value % 7);
     const position = scene.spawn(++sequence, slot.question, radius);
-    rocks.push(rock(value, 0, { ...position, radius, slot }));
+    rocks.push(rock(value, 0, { ...position, radius, slot, bonus: grade }));
     team.event({
       kind: "spawn",
       sequence,
@@ -142,7 +143,7 @@ export async function play() {
   }
   function reset() {
     aftermath = 0;
-    waves = new Waves(year, Math.random, team.playerCount);
+    waves = new Waves(year, Math.random, team.playerCount, questionHistory);
     audio.reset();
     scene.reset();
     rocks = [];
@@ -265,6 +266,8 @@ export async function play() {
       pose: { x: target.x, y: target.y, vx: target.vx, vy: target.vy },
       weapon: mount.weapon,
     });
+    // Award the difficulty bonus once, leaving split and team credit intact.
+    points += target.bonus ?? 0;
     score += points;
     feedback(
       children[0].prime

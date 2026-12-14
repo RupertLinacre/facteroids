@@ -1,13 +1,57 @@
 import { createWaveDeck, waveSize } from "./questions.js";
 
+// Keep a per-level order of actual spawns, not unplayed cards. Retain an
+// in-memory copy across restarts even when browser storage is unavailable.
+export class QuestionHistory {
+  byYear = new Map();
+
+  constructor(browser) {
+    try {
+      this.storage = browser?.localStorage;
+    } catch {}
+  }
+
+  forYear(year) {
+    if (!this.byYear.has(year)) {
+      let values = [];
+      try {
+        const saved = JSON.parse(
+          this.storage?.getItem("factoroids:recent:" + year) ?? "null",
+        );
+        if (Array.isArray(saved)) values = saved.filter(Number.isInteger);
+      } catch {}
+      this.byYear.set(year, values);
+    }
+    return this.byYear.get(year);
+  }
+
+  record(year, value) {
+    const values = this.forYear(year);
+    const index = values.indexOf(value);
+    if (index >= 0) values.splice(index, 1);
+    values.push(value);
+    try {
+      this.storage?.setItem(
+        "factoroids:recent:" + year,
+        JSON.stringify(values),
+      );
+    } catch {}
+  }
+}
+
 // Each slot follows one incoming number and all its dangerous descendants.
 // A missed branch costs health and returns that slot to the queue.
 export class Waves {
-  constructor(year, random = Math.random, playerCount = 1) {
+  constructor(
+    year,
+    random = Math.random,
+    playerCount = 1,
+    history = new QuestionHistory(),
+  ) {
     this.year = year;
     this.random = random;
     this.times = [];
-    this.recent = [];
+    this.history = history;
     this.begin(0, playerCount);
   }
 
@@ -25,7 +69,7 @@ export class Waves {
     this.slots = createWaveDeck(
       this.year,
       this.number,
-      this.recent,
+      this.history.forYear(this.year),
       this.random,
       waveSize * playerCount,
     ).map((question) => ({
@@ -38,7 +82,13 @@ export class Waves {
 
   changeYear(year) {
     this.year = year;
-    const deck = createWaveDeck(year, this.number, this.recent, this.random, this.slots.length);
+    const deck = createWaveDeck(
+      year,
+      this.number,
+      this.history.forYear(this.year),
+      this.random,
+      this.slots.length,
+    );
     this.slots.forEach((slot, i) => {
       if (!slot.cleared) {
         // Live rocks keep their own orbit and deadline. A retry uses the new year.
@@ -54,8 +104,7 @@ export class Waves {
     if (!slot) return;
     slot.remaining = 1;
     slot.missed = false;
-    this.recent.push(slot.question.value);
-    if (this.recent.length > 12) this.recent.shift();
+    this.history.record(this.year, slot.question.value);
     return slot;
   }
 
